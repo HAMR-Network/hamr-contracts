@@ -1,0 +1,12 @@
+node_modules
+.cache/
+coverage
+costs-reports.json
+*.log
+.env
+.env.*
+.secrets/
+settings/Testnet.toml
+settings/Mainnet.toml
+deployments/*.testnet-plan.yaml
+deployments/*.mainnet-plan.yaml

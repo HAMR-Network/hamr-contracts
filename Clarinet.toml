@@ -1,0 +1,267 @@
+[project]
+name = "hamr-contracts"
+description = "HAMR (Thunder Hammer) Clarity smart contracts"
+authors = []
+cache_dir = "./.cache"
+
+[[project.requirements]]
+contract_id = "SP3FBR2AGK5H9QBDH3EEN6DF8EK8JY7RX8QJ5SVTE.sip-010-trait-ft-standard"
+
+[[project.requirements]]
+contract_id = "SP2PABAF9FTAJYNFZH93XENAJ8FVY99RRM50D2JG9.nft-trait"
+
+[contracts.mine-token]
+path = "legacy/mine-token.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-hammer]
+path = "legacy/mine-hammer.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-core]
+path = "legacy/mine-core.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-market]
+path = "legacy/mine-market.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-vault]
+path = "contracts/mine-vault.clar"
+clarity_version = 6
+epoch = "latest"
+
+
+[contracts.mine-token-v2]
+path = "legacy/mine-token-v2.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-hammer-v2]
+path = "legacy/mine-hammer-v2.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-core-v2]
+path = "legacy/mine-core-v2.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-market-v2]
+path = "legacy/mine-market-v2.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-market-v3]
+path = "legacy/mine-market-v3.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-withdraw]
+path = "legacy/mine-withdraw.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-token-v3]
+path = "legacy/mine-token-v3.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-hammer-v3]
+path = "legacy/mine-hammer-v3.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-core-v3]
+path = "legacy/mine-core-v3.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-referral]
+path = "contracts/mine-referral.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-token-v4]
+path = "legacy/mine-token-v4.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-hammer-v4]
+path = "legacy/mine-hammer-v4.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-core-v4]
+path = "legacy/mine-core-v4.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-market-v4]
+path = "legacy/mine-market-v4.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-withdraw-v4]
+path = "legacy/mine-withdraw-v4.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr-token]
+path = "legacy/hamr-token.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr-hammer]
+path = "legacy/hamr-hammer.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr-core]
+path = "legacy/hamr-core.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr-market]
+path = "legacy/hamr-market.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr-withdraw]
+path = "legacy/hamr-withdraw.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr-ft-trait]
+path = "contracts/hamr-ft-trait.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.test-usdt]
+path = "contracts/test-usdt.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr-market-multi]
+path = "legacy/hamr-market-multi.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr-withdraw-multi]
+path = "legacy/hamr-withdraw-multi.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mock-sbtc]
+path = "contracts/test/mock-sbtc.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.fake-token]
+path = "contracts/test/fake-token.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-token]
+path = "contracts/hamr2-token.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-hammer]
+path = "contracts/hamr2-hammer.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-core]
+path = "contracts/hamr2-core.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-market]
+path = "contracts/hamr2-market.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-withdraw]
+path = "contracts/hamr2-withdraw.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-withdraw-multi]
+path = "contracts/hamr2-withdraw-multi.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.attacker]
+path = "contracts/test/attacker.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-orderbook]
+path = "contracts/hamr2-orderbook.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-redpacket]
+path = "contracts/hamr2-redpacket.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.rp-relay]
+path = "contracts/test/rp-relay.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-node]
+path = "contracts/hamr2-node.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-market]
+path = "contracts/hamr3-market.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-orderbook]
+path = "contracts/hamr3-orderbook.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-burner]
+path = "contracts/hamr3-burner.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-shop]
+path = "contracts/hamr3-shop.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-items]
+path = "contracts/hamr3-items.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-skins]
+path = "contracts/hamr3-skins.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-chat]
+path = "contracts/hamr3-chat.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-pass]
+path = "contracts/hamr3-pass.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-genesis3]
+path = "contracts/hamr3-genesis3.clar"
+clarity_version = 6
+epoch = "latest"
