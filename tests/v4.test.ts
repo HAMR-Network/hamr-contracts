@@ -449,9 +449,9 @@ describe("v4: invite is mandatory (mine-referral)", () => {
     expect(raw(REF, "register-code", [Cl.stringAscii("ab12")], A).result).toBeErr(Cl.uint(705)); // lower case
     expect(raw(REF, "register-code", [Cl.stringAscii("A1")], A).result).toBeErr(Cl.uint(705)); // too short
     expect(raw(REF, "register-code", [Cl.stringAscii("GENESIS")], A).result).toBeErr(Cl.uint(704));
-    expect(raw(REF, "register-code", [Cl.stringAscii("KIKI88")], A).result).toBeOk(Cl.stringAscii("KIKI88"));
-    expect(raw(REF, "register-code", [Cl.stringAscii("KIKI99")], A).result).toBeErr(Cl.uint(707));
-    expect(raw(REF, "bind-code", [Cl.stringAscii("KIKI88")], B).result).toBeOk(Cl.principal(A));
+    expect(raw(REF, "register-code", [Cl.stringAscii("ALPHA88")], A).result).toBeOk(Cl.stringAscii("ALPHA88"));
+    expect(raw(REF, "register-code", [Cl.stringAscii("ALPHA99")], A).result).toBeErr(Cl.uint(707));
+    expect(raw(REF, "bind-code", [Cl.stringAscii("ALPHA88")], B).result).toBeOk(Cl.principal(A));
     expect(raw(REF, "bind", [Cl.principal(B)], C).result).toBeOk(Cl.principal(B)); // address works too
     expect(raw(HAMMER, "claim", [], B).result).toBeOk(Cl.uint(1));
     expect(ro(REF, "get-ref-count", [Cl.principal(A)])).toBe(1n);
