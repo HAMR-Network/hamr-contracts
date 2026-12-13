@@ -1,0 +1,202 @@
+[project]
+name = "hamr-contracts-v5"
+description = ""
+authors = []
+cache_dir = "./.cache"
+
+[[project.requirements]]
+contract_id = "SP3FBR2AGK5H9QBDH3EEN6DF8EK8JY7RX8QJ5SVTE.sip-010-trait-ft-standard"
+
+[[project.requirements]]
+contract_id = "SP2PABAF9FTAJYNFZH93XENAJ8FVY99RRM50D2JG9.nft-trait"
+
+
+[contracts.hamr-ft-trait]
+path = "contracts/hamr-ft-trait.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mine-referral]
+path = "contracts/mine-referral.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-token]
+path = "contracts/hamr2-token.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-hammer]
+path = "contracts/hamr2-hammer.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-core]
+path = "contracts/hamr2-core.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr2-node]
+path = "contracts/hamr2-node.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-burner]
+path = "contracts/hamr3-burner.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-market]
+path = "contracts/hamr3-market.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-shop]
+path = "contracts/hamr3-shop.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr3-skins]
+path = "contracts/hamr3-skins.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr4-node]
+path = "contracts/hamr4-node.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr5-token]
+path = "contracts/hamr5-token.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr5-items]
+path = "contracts/hamr5-items.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr5-node]
+path = "contracts/hamr5-node.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr5-market]
+path = "contracts/hamr5-market.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr5-burner]
+path = "contracts/hamr5-burner.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr5-hammer]
+path = "contracts/hamr5-hammer.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr5-core]
+path = "contracts/hamr5-core.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-token]
+path = "contracts/hamr7-token.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-ore]
+path = "contracts/hamr7-ore.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-items]
+path = "contracts/hamr7-items.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-node]
+path = "contracts/hamr7-node.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-market]
+path = "contracts/hamr7-market.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-orderbook]
+path = "contracts/hamr7-orderbook.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-burner]
+path = "contracts/hamr7-burner.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-hammer]
+path = "contracts/hamr7-hammer.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-core]
+path = "contracts/hamr7-core.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-quests]
+path = "contracts/hamr7-quests.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-oremarket]
+path = "contracts/hamr7-oremarket.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-withdraw]
+path = "contracts/hamr7-withdraw.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-redpacket]
+path = "contracts/hamr7-redpacket.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-chat]
+path = "contracts/hamr7-chat.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.hamr7-pass]
+path = "contracts/hamr7-pass.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.mock-sbtc]
+path = "contracts/test/mock-sbtc.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.fake-token]
+path = "contracts/test/fake-token.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.attacker7]
+path = "contracts/test/attacker7.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.evil-token]
+path = "contracts/test/evil-token.clar"
+clarity_version = 6
+epoch = "latest"
+
+[contracts.timelock-example]
+path = "contracts/test/timelock-example.clar"
+clarity_version = 6
+epoch = "latest"
