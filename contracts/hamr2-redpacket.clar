@@ -72,7 +72,7 @@
     (if (is-eq lc u1)
       left
       (if (get random p)
-        ;; WeChat-style: uniform in [MIN, min(2 x average, left - MIN x (others))]
+        ;; lucky draw: uniform in [MIN, min(2 x average, left - MIN x (others))]
         (let ((cap (min-u (* u2 (/ left lc)) (- left (* MIN-SHARE (- lc u1))))))
           (if (<= cap MIN-SHARE) MIN-SHARE
             (+ MIN-SHARE (mod (seed-of id who (- (get count p) lc)) (+ (- cap MIN-SHARE) u1)))))
