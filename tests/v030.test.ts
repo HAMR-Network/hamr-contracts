@@ -55,7 +55,7 @@ describe("hamr3-chat (horn / pin)", () => {
   it("horn: buyer burns 100% (total-burned + burned-by), receipt bound to sha256(text); pin same; nothing to dev", () => {
     mine(A, 1);
     const s0 = supply(), a0 = hamr(A), d0 = hamr(deployer), bb0 = ro(TOK, "get-burned-by", [Cl.principal(A)]) as bigint;
-    const h = sha("大家好 hello 🔨");
+    const h = sha("hello everyone 🔨");
     const r = call(CHAT, "buy", [U(1), Cl.buffer(h), U(H(5))], A);
     expect(r.result).toBeOk(Cl.tuple({ id: U(1), kind: U(1), burned: U(H(5)) }));
     expect(hamr(A)).toBe(a0 - H(5));
