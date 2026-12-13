@@ -10,3 +10,9 @@ settings/Testnet.toml
 settings/Mainnet.toml
 deployments/*.testnet-plan.yaml
 deployments/*.mainnet-plan.yaml
+
+# test artifacts
+**/tests/.nonce-cache*.json
+**/tests/.touched-*.json
+lcov.info
+deployments/default.simnet-plan.yaml

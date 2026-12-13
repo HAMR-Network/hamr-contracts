@@ -1,102 +1,123 @@
-# 雷神之锤 Thunder Hammer (HAMR) — Smart Contracts
+# Thunder Hammer (HAMR) — Smart Contracts
 
-[中文](#中文) · [English](#english)
+Thunder Hammer is a mining game that brings Bitcoin's issuance rules on-chain: SHA-256d proof-of-work, a 21,000,000 HAMR hard cap,
+a halving every 210,000 blocks and a difficulty retarget every 2,016 blocks. The contracts are written in
+[Clarity](https://docs.stacks.co/clarity) and run on [Stacks](https://www.stacks.co/), a Bitcoin layer 2.
 
-## 中文
+> **Status: Stacks testnet only.** Testnet tokens have no value. The code has been through an internal security review
+> (see [`docs/SECURITY.md`](docs/SECURITY.md)) but **has not been audited by a third party.**
 
-雷神之锤（Thunder Hammer，代币 HAMR）是一款比特币生态的挖矿链游。游戏合约用 Clarity 编写，运行在 Stacks（比特币 L2）上。**目前只部署在 Stacks 测试网**，测试网代币没有任何价值。
+## Repository layout
 
-本仓库公开当前线上在用的全部合约源码、单元测试和安全自查记录，方便任何人审阅。
+| Path | What it is |
+|---|---|
+| [`v5/`](v5/) | **Release candidate (v5).** The 15 contracts of the next game generation, their direct dependencies, and the security test suite (Clarinet SDK + Vitest). This is the code the next deployment is generated from. |
+| `contracts/`, `tests/` | The previous generation (v2/v3) that the game ran on until now, with its tests. |
+| `legacy/` | Early prototypes, superseded; kept for reference only. |
+| `docs/SECURITY.md` | Security model, internal review findings and how to report an issue. |
 
-> ⚠️ **尚未经过第三方审计。** docs/SECURITY.md 是开发方自查记录，不能替代独立审计。
+## v5 contracts
 
-### 合约与测试网地址
+| Contract | Purpose |
+|---|---|
+| `hamr7-token` | HAMR, a SIP-010 fungible token (8 decimals). Minted only by `hamr7-core` for valid proof-of-work blocks, plus a one-time snapshot migration that is capped and permanently sealed. |
+| `hamr7-core` | Mining: PoW validation, block rewards, halving, difficulty retarget, reward carts (short lock), raids (commit-reveal), shields, veins, daily check-in, ore drops. |
+| `hamr7-hammer` | Hammer NFTs (SIP-009, resale only through the market): levels 1–6, durability and repair, forging with ore, random affixes, Lv6 fusion (hard cap 210), listings, buy orders (bids), cosmetic skins. |
+| `hamr7-ore` | Four ore tokens (iron, gold, crystal, thunder). The only source is mining; there is no admin mint. |
+| `hamr7-oremarket` | Player-to-player ore market: escrowed sell orders and buy orders, partial fills, cancel any time. |
+| `hamr7-orderbook` | HAMR limit order book against STX and whitelisted SIP-010 assets, escrowed. |
+| `hamr7-market` | Constant-product AMM (HAMR/STX and whitelisted pairs). |
+| `hamr7-node` | Nodes = mining pools (guilds): staking, exit queue, fee sharing, seasons, pool treasury. |
+| `hamr7-quests` | Daily commissions: hand in ore (burned), get HAMR from the existing game pool. |
+| `hamr7-redpacket` | Chat red packets (escrowed, 24-hour expiry, refund only to the sender; lucky draw is commit-reveal). |
+| `hamr7-items` | Burn-only cosmetic items (rename cards, chat bubble, red-packet covers). |
+| `hamr7-chat` | Paid chat horn / pin, 100% burned, receipt bound to the message hash. |
+| `hamr7-pass` | Monthly season pass with cosmetic-only rewards. |
+| `hamr7-withdraw` | HAMR withdrawal with a platform fee (kept outside the token so HAMR stays a plain SIP-010). |
+| `hamr7-burner` | Fee-wallet registry and STX buyback-and-burn reserve. |
 
-部署者地址：`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A`
+Dependencies in `v5/contracts/` (`hamr2-*`, `hamr3-*`, `hamr4-node`, `hamr5-*`, `mine-referral`) are earlier, already-deployed
+contracts that v5 reads during migration (snapshot import, player age, owned skins). The next deployment uses the v5 source with
+only two kinds of change: the contract-name prefix and the snapshot constants marked `@SNAP`.
 
-| 合约 | 用途 / Purpose | 测试网地址 / Testnet contract |
+### Testnet verification deployment
+
+The exact v5 source in this repository was deployed to Stacks testnet under the prefix `hamrx3-` by
+`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A` and exercised with real transactions (all in deny-mode post-conditions).
+The production deployment will be announced separately.
+
+## Rules that are fixed in code
+
+- **Supply:** 21,000,000 HAMR hard cap. New HAMR appears only as block rewards for valid proof-of-work (50 HAMR, halving every
+  210,000 blocks; difficulty retargets every 2,016 blocks against a 60-Stacks-block spacing, clamped to 4x per step).
+- **Referral:** 5% of a block reward goes to the miner's referrer from the miner's second block on. It is part of the reward, not extra issuance.
+- **Rewards from the game pool, never minted:** veins, check-ins, commission rewards and crit bonuses are paid from HAMR already held by the core.
+- **Randomness:** ore drops, affixes, raids and lucky-draw red packets use the hash of the Stacks block that *contains* the
+  transaction, revealed one block later, so the outcome can't be known or retried when the transaction is sent.
+
+## Permissions
+
+Every contract stores `OWNER` (the deployer) at deploy time. Owner functions require `tx-sender == OWNER` **and**
+`contract-caller == OWNER`, so a malicious contract can't borrow the owner's authority. Contracts are not upgradable.
+
+**The owner can:**
+- pause *new* actions (mining, raids, new orders, new purchases);
+- change prices and fees within hard-coded caps (trade fee ≤ 3%, withdrawal fee ≤ 10%, item prices ≤ 100 HAMR, Lv6 parameters may only go up);
+- change the fee-receiving wallet;
+- whitelist trading pairs / reward assets until `seal-assets` is called (one-way);
+- run the one-time snapshot migration (airdrop capped at the snapshot total, hammer import limited to snapshot IDs), then seal it (one-way);
+- spend the STX buyback reserve only on buying HAMR that is burned in the same transaction;
+- blank an abusive pool name.
+
+**The owner cannot:**
+- mint HAMR or ore outside the rules above, or exceed the 21M cap;
+- move, freeze, burn or re-level any player's HAMR, ore, hammers, stakes, carts or escrowed orders;
+- block withdrawals of user funds: cancelling orders and bids, claiming carts, removing liquidity, exiting a node stake,
+  refunds and claims all keep working while paused.
+
+## Where fees go
+
+| Action | Fee | Destination |
 |---|---|---|
-| `hamr2-token` | HAMR 代币（SIP-010），只有 hamr2-core 能按出块铸造，总量上限 2,100 万，无管理员增发/冻结<br>HAMR token (SIP-010); only hamr2-core mints per mined block, 21M hard cap, no admin mint/freeze | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-token`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-token?chain=testnet) |
-| `hamr2-hammer` | 锤子 NFT：领取、升级、皮肤、二手转售<br>Hammer NFT: claim, upgrade, skins, resale | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-hammer`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-hammer?chain=testnet) |
-| `hamr2-core` | 挖矿核心：出块、矿车、偷矿/护盾、签到<br>Mining core: blocks, carts, raid/shield, check-ins | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-core`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-core?chain=testnet) |
-| `hamr2-market` | 多交易对 AMM（HAMR/STX 及白名单 SIP-010）<br>Multi-pair constant-product AMM (HAMR/STX + whitelisted SIP-010) | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-market`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-market?chain=testnet) |
-| `hamr2-withdraw` | HAMR 提币（平台手续费在此合约收取）<br>HAMR withdrawal with platform fee | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-withdraw`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-withdraw?chain=testnet) |
-| `hamr2-withdraw-multi` | STX 与白名单 SIP-010 资产提币<br>STX / whitelisted SIP-010 withdrawal | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-withdraw-multi`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-withdraw-multi?chain=testnet) |
-| `hamr2-node` | 节点质押（最多 21 席）与交易手续费分成<br>Node staking (max 21 seats) and market-fee sharing | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-node`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-node?chain=testnet) |
-| `hamr2-orderbook` | 链上限价订单簿（托管挂单）<br>On-chain limit order book (escrowed orders) | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-orderbook`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-orderbook?chain=testnet) |
-| `hamr2-redpacket` | 聊天红包（托管、24 小时过期可退）<br>Chat red packets (escrow, 24h expiry) | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-redpacket`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr2-redpacket?chain=testnet) |
-| `hamr3-market` | AMM v3：1% 手续费，一半进节点奖励池<br>AMM v3: 1% fee, half to the node reward pool | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-market`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-market?chain=testnet) |
-| `hamr3-orderbook` | 订单簿 v3：手续费一半进节点奖励池<br>Order book v3: half of fees to the node reward pool | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-orderbook`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-orderbook?chain=testnet) |
-| `hamr3-burner` | 销毁路由：锤子付款中 HAMR 部分销毁，STX 部分进回购销毁储备<br>Burn router: burns HAMR share, STX share to buyback-burn reserve | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-burner`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-burner?chain=testnet) |
-| `hamr3-shop` | 商店封装：升级/皮肤/转售付款同笔拆分销毁<br>Shop wrapper splitting hammer payments into burn/dev in one tx | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-shop`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-shop?chain=testnet) |
-| `hamr3-items` | 纯销毁道具：改名卡、彩色气泡、红包封面<br>Burn-only items: rename card, color bubble, red-packet covers | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-items`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-items?chain=testnet) |
-| `hamr3-skins` | HAMR 支付皮肤（50% 销毁），外观用途<br>HAMR-priced cosmetic skins (50% burned) | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-skins`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-skins?chain=testnet) |
-| `hamr3-chat` | 付费喇叭/置顶消息，100% 销毁<br>Paid chat horn/pin, 100% burned | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-chat`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-chat?chain=testnet) |
-| `hamr3-pass` | 月度赛季通行证，奖励仅为外观<br>Monthly season pass, cosmetic rewards only | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-pass`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-pass?chain=testnet) |
-| `hamr3-genesis3` | 创世锤子活动：前 1,000 名矿工免费领称号与皮肤，无管理员函数<br>Genesis Hammer campaign: first 1,000 miners claim a cosmetic title/skin; no admin functions | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-genesis3`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr3-genesis3?chain=testnet) |
-| `mine-referral` | 邀请关系登记（无资产）<br>Invite/referral registry (no assets) | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.mine-referral`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.mine-referral?chain=testnet) |
-| `mine-vault` | 邮箱账号保险库：只存密码加密后的私钥密文与登录凭证哈希<br>Email-account vault: stores only password-encrypted key blobs and proof hashes | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.mine-vault`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.mine-vault?chain=testnet) |
-| `test-usdt` | 测试网专用模拟稳定币，无任何价值，水龙头可领<br>Testnet-only mock stablecoin, no value, faucet | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.test-usdt`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.test-usdt?chain=testnet) |
-| `hamr-ft-trait` | 多交易对合约使用的最小 SIP-010 trait<br>Minimal SIP-010 trait used by multi-pair contracts | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr-ft-trait`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr-ft-trait?chain=testnet) |
+| New hammer, upgrades, forging, Lv6 fusion, skins, season pass | price | 50% burned, 50% fee wallet (STX upgrade path: 50% to the buyback-and-burn reserve) |
+| Repair, items, chat horn / pin | price | 100% burned |
+| Hammer resale (listing or bid) | 5% of price | 100% burned (STX listings: buyback-and-burn reserve) |
+| Raid fee, shield | price | ⅓ burned, ⅓ game pool, ⅓ fee wallet |
+| AMM swap | 1% of input | 0.5% node reward pool, 0.5% fee wallet |
+| Order book, ore market | 1% per side | 0.5% node reward pool, 0.5% fee wallet |
+| Withdrawal | 1% (min 0.1 HAMR) | fee wallet |
+| Joining a pool | 1 + 0.1 × members HAMR (≤ 20) | 50% burned, 50% pool treasury (spendable only on members' items, which are burned) |
+| Ore spent (forging, repair, fusion, commissions) | — | 100% burned |
 
-说明：
-- `hamr2-token` 与 `hamr2-hammer` 在测试网上省略了 `impl-trait` 一行（测试网没有对应的标准 trait 合约），其余代码与本仓库一致；其他合约源码与链上逐字一致（2026-12-12 通过 api.testnet.hiro.so 核对）。
-- `contracts/test/` 下的合约（mock-sbtc、fake-token、attacker、rp-relay）只用于本地 simnet 测试，未部署。
-- `legacy/` 是早期版本（mine-* v1–v4、hamr-*），已被 hamr2/hamr3 取代，仅作历史参考；它们仍在测试网上，但前端不再使用。旧合约没有管理员没收函数。
+## Known limitations
 
-### 运行测试
+- **Not third-party audited.** Read `docs/SECURITY.md` for the internal findings and what is still open.
+- **Single-key owner on testnet.** Mainnet is planned with a multisig owner and time-locked changes to fee wallet and fee rates (design in `docs/SECURITY.md`).
+- **Token authorization is `tx-sender`-based** (standard SIP-010): any contract you sign a transaction for can move your HAMR or ore. Always sign with deny-mode post-conditions.
+- **Listed hammers can still be used for mining**, so durability may drop between viewing a listing and buying it.
+- **Block producers** could in theory influence on-chain randomness by withholding blocks.
+- Some paths are only tested in simulation: the 2,100-seat node displacement at full scale, the first halving and the supply cap end.
+- Testnet deployments omit the `impl-trait` lines (the canonical trait contracts are not on testnet); mainnet restores them.
 
-需要 Node.js 20+。
-
-```bash
-npm install
-npm test
-```
-
-测试基于 Clarinet SDK（simnet），使用 Clarinet 公开的默认 devnet 测试账户（settings/Devnet.toml）。2026-12-12 本地结果：15 个测试文件、220 个测试全部通过。
-
-### 安全问题
-
-发现安全问题请在 [GitHub Issues](../../issues) 提交。请不要在 Issue 中贴出任何私钥或助记词。
-
-### 许可
-
-MIT，见 [LICENSE](LICENSE)。
-
----
-
-## English
-
-Thunder Hammer (token: HAMR) is a Bitcoin-ecosystem mining game. Its contracts are written in Clarity and run on Stacks (a Bitcoin L2). **They are currently deployed on Stacks testnet only**; testnet tokens have no value.
-
-This repository publishes the source of every contract the game currently uses, its unit tests, and the developer security self-review.
-
-> ⚠️ **Not yet audited by a third party.** docs/SECURITY.md is a developer self-review, not an independent audit.
-
-### Contracts and testnet addresses
-
-Deployer: `ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A` — see the table above for each contract's purpose and testnet address.
-
-Notes:
-- On testnet, `hamr2-token` and `hamr2-hammer` omit the `impl-trait` line (no canonical trait contract on testnet); otherwise identical. All other contracts match the on-chain source exactly (checked via api.testnet.hiro.so on 2026-12-12).
-- Contracts in `contracts/test/` (mock-sbtc, fake-token, attacker, rp-relay) are simnet-only test helpers and are not deployed.
-- `legacy/` holds earlier versions (mine-* v1–v4, hamr-*) superseded by hamr2/hamr3, kept for reference only. They remain on testnet but the app no longer uses them; they have no admin seize functions.
-
-### Running the tests
+## Running the tests
 
 Requires Node.js 20+.
 
 ```bash
+cd v5
 npm install
-npm test
+npx vitest run                    # security suite
+npx vitest run -- --coverage      # with Clarity coverage (lcov.info)
 ```
 
-Tests use the Clarinet SDK simnet with Clarinet's public default devnet accounts (settings/Devnet.toml). Result on 2026-12-12: 15 test files, 220 tests passed.
+The previous generation's tests run from the repository root with `npm install && npm test`.
+Tests use Clarinet's public default devnet accounts (`settings/Devnet.toml`); no real keys are involved.
 
-### Reporting security issues
+## Reporting a security issue
 
-Please open a [GitHub Issue](../../issues). Never post private keys or seed phrases in an issue.
+Please open an issue in this repository, or a private security advisory via the repository's *Security* tab for anything
+that could put user assets at risk. Never post private keys or seed phrases.
 
-### License
+## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). © 2026 HAMR contributors.
