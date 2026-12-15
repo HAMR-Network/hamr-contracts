@@ -92,6 +92,9 @@ The running total is public on chain:
 - `hamr8-token.get-burned-by(principal)` — burned by one address;
 - `hamr8-token.get-supply-info` — supply summary, including burns carried over from earlier generations at the snapshot.
 
+Every burn transaction, newest first, with time (UTC), amount, triggering contract/function and a Hiro explorer link:
+**[HAMR burn record → hamr.pages.dev/site/burns/](https://hamr.pages.dev/site/burns/)** (read live from the Hiro testnet API; the listed burns are added up and compared with `get-total-burned`).
+
 [`hamr8-burner`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-burner?chain=testnet) is not a burn address. It is the fee-wallet
 registry and holds the **STX buyback-and-burn reserve**: STX itself can't be burned, so the burn share of STX payments is kept
 there and can only be spent on buying HAMR that is burned in the same transaction.
