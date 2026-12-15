@@ -49,7 +49,7 @@ The live game deployment generated from it is listed in the next section.
 
 ### Live testnet deployment
 
-The game currently runs on these 16 contracts on Stacks testnet, all deployed by `ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A`.
+The game currently runs on these 20 contracts on Stacks testnet, all deployed by `ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A`.
 [`deployed/hamr8/`](deployed/hamr8/) holds their exact deployed source, fetched from the Stacks node
 (`/v2/contracts/source/<deployer>/<name>`), so it can be compared byte for byte with what is on chain.
 
@@ -71,6 +71,10 @@ The game currently runs on these 16 contracts on Stacks testnet, all deployed by
 | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pass`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pass?chain=testnet) | Season pass | [`hamr8-pass.clar`](deployed/hamr8/hamr8-pass.clar) |
 | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-withdraw`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-withdraw?chain=testnet) | HAMR withdrawal | [`hamr8-withdraw.clar`](deployed/hamr8/hamr8-withdraw.clar) |
 | [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-burner`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-burner?chain=testnet) | Fee-wallet registry and STX buyback-and-burn reserve | [`hamr8-burner.clar`](deployed/hamr8/hamr8-burner.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-genesis`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-genesis?chain=testnet) | Genesis Hammer campaign: first 1,000 miners, free cosmetic claim (new, see below) | [`hamr8-genesis.clar`](deployed/hamr8/hamr8-genesis.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-items2`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-items2?chain=testnet) | Burn-only cosmetic items; also counts items owned on earlier items contracts (new, see below) | [`hamr8-items2.clar`](deployed/hamr8/hamr8-items2.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pass2`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pass2?chain=testnet) | Season pass; also counts passes bought on earlier pass contracts (new, see below) | [`hamr8-pass2.clar`](deployed/hamr8/hamr8-pass2.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-withdraw-multi`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-withdraw-multi?chain=testnet) | STX / sBTC / USDCx / test-USDT withdrawal (new, see below) | [`hamr8-withdraw-multi.clar`](deployed/hamr8/hamr8-withdraw-multi.clar) |
 
 How the deployed source relates to this repository:
 
@@ -81,6 +85,21 @@ How the deployed source relates to this repository:
   joining costs 1 + 0.1 × members HAMR (≤ 20; 50% burned, 50% pool treasury), the treasury can only buy burned items for
   members and has no withdraw or transfer function, and the admin can only blank an abusive pool name. Season rankings
   give titles only; no tokens are minted or paid out. It reads `hamr8-core` and `hamr8-node` but does not change either.
+
+- **Four contracts added on 2026-12-15** move the last features that still ran on older contracts onto the live set.
+  None of them changes a fee, a price or a rule, and none can move or take anyone's assets:
+  - **`hamr8-genesis`** replaces `hamr3-genesis3`, which only scanned the old `hamr2-core` and so could not rank miners
+    who started later. At deploy it copied every rank and claim from `hamr3-genesis3` (40 ranks, 18 claims, same rank
+    numbers, same title/skin on-off), then continues ranking new miners over `hamr5-core` blocks 2868–7711 and
+    `hamr8-core` blocks from 7712 on. Cap 1,000 (constant), free claim, no admin functions, touches no token or STX.
+  - **`hamr8-items2`** is `hamr8-items` (same prices, 100% burned) that also reads `hamr3-items`, `hamr5-items` and
+    `hamr8-items` live: covers owned there are owned here, bubbles last until the latest end, and rename cards left
+    there can be used here. A card is never counted twice: `rename-used-all` caps earlier-card uses at the number of
+    earlier cards bought.
+  - **`hamr8-pass2`** is `hamr8-pass` (same price, seasons, goals, 50/50 burn/fee) that also recognises a pass bought for
+    the same season on `hamr3-pass`, `hamr5-pass` or `hamr8-pass`, with the tiers already claimed there.
+  - **`hamr8-withdraw-multi`** is `hamr2-withdraw-multi` redeployed next to the live set (1% fee, same per-asset minimum
+    fees; HAMR is refused and keeps using `hamr8-withdraw`).
 
 ### Burns
 
