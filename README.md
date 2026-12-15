@@ -12,6 +12,7 @@ a halving every 210,000 blocks and a difficulty retarget every 2,016 blocks. The
 | Path | What it is |
 |---|---|
 | [`v5/`](v5/) | **Release candidate (v5).** The 15 contracts of the next game generation, their direct dependencies, and the security test suite (Clarinet SDK + Vitest). This is the code the next deployment is generated from. |
+| [`deployed/hamr8/`](deployed/hamr8/) | **Live testnet deployment.** The exact on-chain source of every contract the game runs on today (`hamr8-*`), fetched byte-for-byte from the Stacks node. See [Live testnet deployment](#live-testnet-deployment). |
 | `contracts/`, `tests/` | The previous generation (v2/v3) that the game ran on until now, with its tests. |
 | `legacy/` | Early prototypes, superseded; kept for reference only. |
 | `docs/SECURITY.md` | Security model, internal review findings and how to report an issue. |
@@ -44,7 +45,56 @@ only two kinds of change: the contract-name prefix and the snapshot constants ma
 
 The exact v5 source in this repository was deployed to Stacks testnet under the prefix `hamrx3-` by
 `ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A` and exercised with real transactions (all in deny-mode post-conditions).
-The production deployment will be announced separately.
+The live game deployment generated from it is listed in the next section.
+
+### Live testnet deployment
+
+The game currently runs on these 16 contracts on Stacks testnet, all deployed by `ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A`.
+[`deployed/hamr8/`](deployed/hamr8/) holds their exact deployed source, fetched from the Stacks node
+(`/v2/contracts/source/<deployer>/<name>`), so it can be compared byte for byte with what is on chain.
+
+| Contract | Purpose | Source |
+|---|---|---|
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-token`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-token?chain=testnet) | HAMR token (SIP-010); every HAMR burn goes through its `burn` function | [`hamr8-token.clar`](deployed/hamr8/hamr8-token.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-core`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-core?chain=testnet) | Mining, rewards, carts, raids, shields, veins, check-in, ore drops | [`hamr8-core.clar`](deployed/hamr8/hamr8-core.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-hammer`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-hammer?chain=testnet) | Hammer NFTs (SIP-009) | [`hamr8-hammer.clar`](deployed/hamr8/hamr8-hammer.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-ore`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-ore?chain=testnet) | Ore tokens | [`hamr8-ore.clar`](deployed/hamr8/hamr8-ore.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-oremarket`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-oremarket?chain=testnet) | Ore market | [`hamr8-oremarket.clar`](deployed/hamr8/hamr8-oremarket.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-orderbook`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-orderbook?chain=testnet) | HAMR limit order book | [`hamr8-orderbook.clar`](deployed/hamr8/hamr8-orderbook.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-market`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-market?chain=testnet) | AMM | [`hamr8-market.clar`](deployed/hamr8/hamr8-market.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-node`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-node?chain=testnet) | Nodes: staking, exit queue, fee sharing, seasons | [`hamr8-node.clar`](deployed/hamr8/hamr8-node.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pool`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pool?chain=testnet) | Mining pools (new, see below) | [`hamr8-pool.clar`](deployed/hamr8/hamr8-pool.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-quests`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-quests?chain=testnet) | Daily commissions | [`hamr8-quests.clar`](deployed/hamr8/hamr8-quests.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-redpacket`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-redpacket?chain=testnet) | Chat red packets | [`hamr8-redpacket.clar`](deployed/hamr8/hamr8-redpacket.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-items`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-items?chain=testnet) | Burn-only cosmetic items | [`hamr8-items.clar`](deployed/hamr8/hamr8-items.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-chat`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-chat?chain=testnet) | Paid chat horn / pin | [`hamr8-chat.clar`](deployed/hamr8/hamr8-chat.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pass`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pass?chain=testnet) | Season pass | [`hamr8-pass.clar`](deployed/hamr8/hamr8-pass.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-withdraw`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-withdraw?chain=testnet) | HAMR withdrawal | [`hamr8-withdraw.clar`](deployed/hamr8/hamr8-withdraw.clar) |
+| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-burner`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-burner?chain=testnet) | Fee-wallet registry and STX buyback-and-burn reserve | [`hamr8-burner.clar`](deployed/hamr8/hamr8-burner.clar) |
+
+How the deployed source relates to this repository:
+
+- **15 contracts** (`hamr8-token` … `hamr8-burner`, everything except `hamr8-pool`) are the [`v5/`](v5/) source with only the
+  two documented changes: the contract-name prefix (`hamr7-` → `hamr8-`) and the snapshot constants marked `@SNAP`.
+  As with every testnet deployment, the `impl-trait` lines are omitted (see *Known limitations*).
+- **`hamr8-pool` is new** and has no `v5/` counterpart. It adds player-run mining pools: creating a pool burns 100 HAMR,
+  joining costs 1 + 0.1 × members HAMR (≤ 20; 50% burned, 50% pool treasury), the treasury can only buy burned items for
+  members and has no withdraw or transfer function, and the admin can only blank an abusive pool name. Season rankings
+  give titles only; no tokens are minted or paid out. It reads `hamr8-core` and `hamr8-node` but does not change either.
+
+### Burns
+
+There is **no burn address**. Every HAMR burn (fees, items, pools, and so on) calls `hamr8-token`'s `burn`, which uses
+Clarity's `ft-burn?`: the tokens are destroyed and total supply goes down; nothing is sent to any address.
+The running total is public on chain:
+
+- `hamr8-token.get-total-burned` — HAMR burned on this deployment (about 18,767 HAMR on 2026-12-15);
+- `hamr8-token.get-burned-by(principal)` — burned by one address;
+- `hamr8-token.get-supply-info` — supply summary, including burns carried over from earlier generations at the snapshot.
+
+[`hamr8-burner`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-burner?chain=testnet) is not a burn address. It is the fee-wallet
+registry and holds the **STX buyback-and-burn reserve**: STX itself can't be burned, so the burn share of STX payments is kept
+there and can only be spent on buying HAMR that is burned in the same transaction.
 
 ## Rules that are fixed in code
 
