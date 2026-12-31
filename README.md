@@ -1,189 +1,163 @@
 # Thunder Hammer (HAMR) — Smart Contracts
 
-Thunder Hammer is a mining game that brings Bitcoin's issuance rules on-chain: SHA-256d proof-of-work, a 21,000,000 HAMR hard cap,
-a halving every 210,000 blocks and a difficulty retarget every 2,016 blocks. The contracts are written in
-[Clarity](https://docs.stacks.co/clarity) and run on [Stacks](https://www.stacks.co/), a Bitcoin layer 2.
+Thunder Hammer is a mobile mining game whose token, items and markets live on [Stacks](https://www.stacks.co/).
+The contracts are written in [Clarity](https://docs.stacks.co/clarity).
 
-> **Status: Stacks testnet only.** Testnet tokens have no value. The code has been through an internal security review
-> (see [`docs/SECURITY.md`](docs/SECURITY.md)) but **has not been audited by a third party.**
+> **Status: live on Stacks mainnet since 2026-12-25 (14:00 UTC).** The exact on-chain source of every mainnet contract
+> is in [`deployed/mainnet/`](deployed/mainnet/), with explorer links and checksums.
+
+Deployer: [`SP17WKRK7XSSS1NDS4JE5F0R5TBF2CA2KB396TJTM`](https://explorer.hiro.so/address/SP17WKRK7XSSS1NDS4JE5F0R5TBF2CA2KB396TJTM?chain=mainnet)
+
+## How mining works
+
+Mining is called **PoT — Proof of Thunder**.
+
+- About every 60 seconds there is one block ("one strike of thunder"). Among the miners active in that block, **one
+  miner wins the whole block reward**. The chance is weighted by the miner's valid hammer swings in that block times
+  the hammer's multiplier.
+- Each address counts at most its **first 20 valid swings per block**.
+- The chain does not verify mining work; the block draw is run by the game server.
+
+### Settlement on-chain ("mode B")
+
+Mining itself is recorded **off-chain** by the game server: every player's mined HAMR, ore, block count and hammer
+wear accumulate in an off-chain balance. Players move it on-chain whenever they like with **one transaction to
+[`hamr-claim`](deployed/mainnet/hamr-claim.clar)**:
+
+1. The server signs a **cumulative voucher** ("address X has earned TOTAL in all"), bound to this contract, the chain
+   id, the address and an expiry height.
+2. `hamr-claim` checks the signature and mints only the difference between TOTAL and what that address already
+   claimed. Sending the same voucher twice pays nothing the second time.
+3. There is no claim fee. The player pays only the Stacks network fee (in STX) from their own wallet.
+
+Whatever the server signs, `hamr-claim` refuses to mint beyond limits that are fixed in its source:
+
+- **Emission curve.** Total ever claimed can never exceed the schedule since launch: 50 HAMR per 60-second slot,
+  halving every 210,000 slots. Unclaimed slots can be claimed later, never early.
+- **Checkpoints.** Total ever claimed can never exceed the last checkpoint published on-chain. Checkpoints are signed by
+  a second key kept off the game server, can only grow, and are themselves bounded by the emission curve.
+- **Daily caps.** All addresses together: at most 2 × one day's emission per UTC day; if a day's claims pass
+  1.5 × one day's emission, claims freeze automatically. One address: at most 25% of one day's emission per day since
+  its last claim (at most 30 days carried).
+- **Ore and blocks.** Ore is capped per credited block (rarer kinds at fixed percentages), thunder, meteorite and the
+  sixth ore each have a lifetime cap of 2,100, and credited blocks can never exceed the number of 60-second slots
+  since launch.
+- A claim is all-or-nothing: if the whole amount does not fit the limits right now, nothing changes.
+
+## Token
+
+[`hamr-token`](deployed/mainnet/hamr-token.clar) — SIP-010, symbol HAMR, 8 decimals.
+
+- **Max supply 21,000,000 HAMR**, enforced in the token itself.
+- **`mint` is callable only by `hamr-claim`.** There is no owner mint.
+- No premine: the mainnet set started from zero. The airdrop cap is **0** and the airdrop was **sealed** right after
+  deployment ([`seal-airdrop` tx](https://explorer.hiro.so/txid/0x84faa86be472f4730f30ee9de6608c2e59d0e95b20b4f78304dee0a89e8751a8?chain=mainnet)),
+  so it can never mint anything.
+- `transfer` and `burn` act on the signer only: nobody can move, freeze or burn anyone else's HAMR.
+
+## Contracts
+
+| Contract | Purpose |
+|---|---|
+| `hamr-admin` | Owner, guardian, fee wallet and gameplay-module registry; every change is time-locked. |
+| `hamr-claim` | Mining settlement with server-signed cumulative vouchers (see above). |
+| `hamr-token` | HAMR token. |
+| `hamr-ore` | Six ore tokens; minted only through `hamr-claim`; no admin function. |
+| `hamr-hammer` | Hammer NFTs: levels, durability, repair, forging, Lv6 fusion (hard cap 210), skins, listings and bids. |
+| `hamr-orderbook` | HAMR limit-order book (escrowed; no AMM pool). |
+| `hamr-oremarket` | Player-to-player ore market priced in HAMR. |
+| `hamr-node` | Node staking (min 4,000 HAMR, 210 seats, top 21 super nodes) sharing the node half of market fees, paid daily. |
+| `hamr-pool` | Mining pools (teams) with cosmetic rewards. |
+| `hamr-burner` | STX buyback-burn reserve and fee-wallet proxy. |
+| `hamr-withdraw`, `hamr-withdraw-multi` | Send your own HAMR / STX / whitelisted assets to another address for a fixed fee. |
+| `hamr-items`, `hamr-chat`, `hamr-pass`, `hamr-genesis` | Burn-only items, paid chat horn / pin, monthly season pass, Genesis Hammer title and skin. |
+| `hamr-redpacket` | Chat red packets (escrowed, 24 h expiry, refund only to the sender). |
+| `hamr-referral`, `hamr-vault` | Invite registry; email-login vault (password-encrypted key blobs). |
+| `hamr-forge` | Lv7 / Lv8 workshop module. Deployed; its registration as a module was proposed through the time lock on 2026-12-29 and it can do nothing until that executes. |
+
+The full table with explorer links, deploy blocks and checksums is in [`deployed/mainnet/README.md`](deployed/mainnet/README.md).
+
+## Fees and burns (as deployed)
+
+| Action | Fee | Where it goes |
+|---|---|---|
+| Claim mined HAMR | none | — (only the STX network fee) |
+| Order book trade (`hamr-orderbook`) | 1% of what each side receives | half to nodes, half to the fee wallet |
+| Ore market trade (`hamr-oremarket`) | 1% per side, in HAMR | half to nodes, half to the fee wallet |
+| Withdraw HAMR (`hamr-withdraw`) | 1%, minimum 0.1 HAMR | fee wallet |
+| Withdraw STX / other whitelisted assets (`hamr-withdraw-multi`) | 1% with a per-asset minimum | fee wallet |
+| Hammer resale (listings and bids) | 5% | 100% burned |
+| New hammer, upgrades, forging, Lv6 fusion, skins paid in HAMR | price | 50% burned, 50% fee wallet |
+| Hammer upgrades paid in STX | price | 50% to the buyback-burn reserve, 50% fee wallet |
+| Hammer repair | fee (plus ore, or 2× fee without ore) | 100% burned |
+| Rename cards, chat bubble, red-packet covers (`hamr-items`), chat horn / pin (`hamr-chat`) | price | 100% burned |
+| Season pass (`hamr-pass`) | price | 50% burned, 50% fee wallet |
+| Create a mining pool | 100 HAMR | 100% burned |
+| Join a mining pool | 1 HAMR + 0.1 × members, max 20 HAMR | 50% burned, 50% pool treasury |
+| Red packets | none | — |
+
+The fee rates of the order book, ore market, withdraw contracts and hammer resale are constants: nobody can change them.
+Every spent ore is burned. Direct `hamr-token` transfers by a key holder carry no fee.
+
+The STX buyback-burn reserve can only be spent buying HAMR from sell orders on the order book and burning all of it in
+the same transaction, through a public, delayed proposal (at most 10% of the reserve each) that the guardian can veto.
+Nobody can withdraw it.
+
+## Permissions
+
+The owner is read from `hamr-admin`. A separate **guardian** key can cancel pending proposals and freeze claims, but can
+never execute anything.
+
+**Behind the public time lock** (1,008 burn blocks, about 7 days; owner proposes, owner or guardian may cancel, anyone
+executes after the delay): changing the fee wallet, handing over the owner or guardian, adding or removing gameplay
+modules, enabling hammer levels above Lv6, and rotating the claim voucher / checkpoint / standby keys.
+
+**The owner can also:** freeze claims (the guardian and a freeze-only sentinel can too; only the owner unfreezes) and,
+while frozen, switch to the pre-registered standby voucher key; pause new orders, purchases or stakes; change prices of
+hammers, skins, items, chat promos and the season pass (item, chat and pass prices are capped in the source); add one of the
+fixed trading pairs; propose a buyback-burn; blank an abusive pool name.
+
+**The owner can never:** mint HAMR or ore; change the 21,000,000 cap, the emission curve or the claim limits; change the
+constant fee rates; move, freeze or burn anyone's HAMR, ore, hammers, stakes or escrow; withdraw the buyback-burn reserve.
+Pausing new activity never blocks cancelling orders, red-packet claims and refunds, withdraw transfers or exiting a
+stake. (A claim freeze is separate: it stops `hamr-claim` until the owner unfreezes.)
+
+A registered module can only act on the signing player's own unlisted hammers and items within the limits enforced by
+the target contract; it can never mint HAMR or ore or touch anyone else's assets.
+
+## Known limitations
+
+- **Off-chain records.** Mined HAMR, ore, block counts and hammer wear are recorded by the game server until they are
+  claimed. Until then, players rely on the server's records. The on-chain limits above bound what can ever be minted,
+  but they cannot prove an individual player's off-chain balance.
+- **The block draw runs on the server** and is not verified on-chain.
+- **Signing keys.** A stolen voucher key can claim only what the latest checkpoint still leaves unclaimed, within the
+  daily caps; checkpoints need a second, separate key.
+- **Token authorization is `tx-sender`-based** (standard SIP-010): any contract you sign a transaction for can move your
+  HAMR or ore. Sign with deny-mode post-conditions.
+- **Email-login accounts** store a password-encrypted private key blob on-chain (`hamr-vault`); its safety depends on the
+  strength of the password.
+- The contracts have been reviewed internally only. Use them at your own risk.
 
 ## Repository layout
 
 | Path | What it is |
 |---|---|
-| [`v5/`](v5/) | **Release candidate (v5).** The 15 contracts of the next game generation, their direct dependencies, and the security test suite (Clarinet SDK + Vitest). This is the code the next deployment is generated from. |
-| [`deployed/hamr8/`](deployed/hamr8/) | **Live testnet deployment.** The exact on-chain source of every contract the game runs on today (`hamr8-*`), fetched byte-for-byte from the Stacks node. See [Live testnet deployment](#live-testnet-deployment). |
-| `contracts/`, `tests/` | The previous generation (v2/v3) that the game ran on until now, with its tests. |
-| `legacy/` | Early prototypes, superseded; kept for reference only. |
-| `docs/SECURITY.md` | Security model, internal review findings and how to report an issue. |
+| [`deployed/mainnet/`](deployed/mainnet/) | **Live mainnet.** Exact on-chain source of every mainnet contract, byte-for-byte. |
+| [`testnet-history/`](testnet-history/) | Notes on the earlier testnet generations (archived). |
+| `deployed/hamr8/`, `v5/`, `contracts/`, `tests/`, `legacy/`, `docs/SECURITY.md` | Testnet history, see below. |
 
-## v5 contracts
+## Testnet history
 
-| Contract | Purpose |
-|---|---|
-| `hamr7-token` | HAMR, a SIP-010 fungible token (8 decimals). Minted only by `hamr7-core` for valid proof-of-work blocks, plus a one-time snapshot migration that is capped and permanently sealed. |
-| `hamr7-core` | Mining: PoW validation, block rewards, halving, difficulty retarget, reward carts (short lock), raids (commit-reveal), shields, veins, daily check-in, ore drops. |
-| `hamr7-hammer` | Hammer NFTs (SIP-009, resale only through the market): levels 1–6, durability and repair, forging with ore, random affixes, Lv6 fusion (hard cap 210), listings, buy orders (bids), cosmetic skins. |
-| `hamr7-ore` | Four ore tokens (iron, gold, crystal, thunder). The only source is mining; there is no admin mint. |
-| `hamr7-oremarket` | Player-to-player ore market: escrowed sell orders and buy orders, partial fills, cancel any time. |
-| `hamr7-orderbook` | HAMR limit order book against STX and whitelisted SIP-010 assets, escrowed. |
-| `hamr7-market` | Constant-product AMM (HAMR/STX and whitelisted pairs). |
-| `hamr7-node` | Nodes = mining pools (guilds): staking, exit queue, fee sharing, seasons, pool treasury. |
-| `hamr7-quests` | Daily commissions: hand in ore (burned), get HAMR from the existing game pool. |
-| `hamr7-redpacket` | Chat red packets (escrowed, 24-hour expiry, refund only to the sender; lucky draw is commit-reveal). |
-| `hamr7-items` | Burn-only cosmetic items (rename cards, chat bubble, red-packet covers). |
-| `hamr7-chat` | Paid chat horn / pin, 100% burned, receipt bound to the message hash. |
-| `hamr7-pass` | Monthly season pass with cosmetic-only rewards. |
-| `hamr7-withdraw` | HAMR withdrawal with a platform fee (kept outside the token so HAMR stays a plain SIP-010). |
-| `hamr7-burner` | Fee-wallet registry and STX buyback-and-burn reserve. |
+Before mainnet the game ran on Stacks testnet through several contract generations. That material is kept for
+reference only and **does not describe the mainnet design** (the testnet sets used a different mining model):
 
-Dependencies in `v5/contracts/` (`hamr2-*`, `hamr3-*`, `hamr4-node`, `hamr5-*`, `mine-referral`) are earlier, already-deployed
-contracts that v5 reads during migration (snapshot import, player age, owned skins). The next deployment uses the v5 source with
-only two kinds of change: the contract-name prefix and the snapshot constants marked `@SNAP`.
-
-### Testnet verification deployment
-
-The exact v5 source in this repository was deployed to Stacks testnet under the prefix `hamrx3-` by
-`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A` and exercised with real transactions (all in deny-mode post-conditions).
-The live game deployment generated from it is listed in the next section.
-
-### Live testnet deployment
-
-The game currently runs on these 20 contracts on Stacks testnet, all deployed by `ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A`.
-[`deployed/hamr8/`](deployed/hamr8/) holds their exact deployed source, fetched from the Stacks node
-(`/v2/contracts/source/<deployer>/<name>`), so it can be compared byte for byte with what is on chain.
-
-| Contract | Purpose | Source |
-|---|---|---|
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-token`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-token?chain=testnet) | HAMR token (SIP-010); every HAMR burn goes through its `burn` function | [`hamr8-token.clar`](deployed/hamr8/hamr8-token.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-core`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-core?chain=testnet) | Mining, rewards, carts, raids, shields, veins, check-in, ore drops | [`hamr8-core.clar`](deployed/hamr8/hamr8-core.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-hammer`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-hammer?chain=testnet) | Hammer NFTs (SIP-009) | [`hamr8-hammer.clar`](deployed/hamr8/hamr8-hammer.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-ore`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-ore?chain=testnet) | Ore tokens | [`hamr8-ore.clar`](deployed/hamr8/hamr8-ore.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-oremarket`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-oremarket?chain=testnet) | Ore market | [`hamr8-oremarket.clar`](deployed/hamr8/hamr8-oremarket.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-orderbook`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-orderbook?chain=testnet) | HAMR limit order book | [`hamr8-orderbook.clar`](deployed/hamr8/hamr8-orderbook.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-market`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-market?chain=testnet) | AMM | [`hamr8-market.clar`](deployed/hamr8/hamr8-market.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-node`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-node?chain=testnet) | Nodes: staking, exit queue, fee sharing, seasons | [`hamr8-node.clar`](deployed/hamr8/hamr8-node.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pool`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pool?chain=testnet) | Mining pools (new, see below) | [`hamr8-pool.clar`](deployed/hamr8/hamr8-pool.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-quests`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-quests?chain=testnet) | Daily commissions | [`hamr8-quests.clar`](deployed/hamr8/hamr8-quests.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-redpacket`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-redpacket?chain=testnet) | Chat red packets | [`hamr8-redpacket.clar`](deployed/hamr8/hamr8-redpacket.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-items`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-items?chain=testnet) | Burn-only cosmetic items | [`hamr8-items.clar`](deployed/hamr8/hamr8-items.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-chat`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-chat?chain=testnet) | Paid chat horn / pin | [`hamr8-chat.clar`](deployed/hamr8/hamr8-chat.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pass`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pass?chain=testnet) | Season pass | [`hamr8-pass.clar`](deployed/hamr8/hamr8-pass.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-withdraw`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-withdraw?chain=testnet) | HAMR withdrawal | [`hamr8-withdraw.clar`](deployed/hamr8/hamr8-withdraw.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-burner`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-burner?chain=testnet) | Fee-wallet registry and STX buyback-and-burn reserve | [`hamr8-burner.clar`](deployed/hamr8/hamr8-burner.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-genesis`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-genesis?chain=testnet) | Genesis Hammer campaign: first 1,000 miners, free cosmetic claim (new, see below) | [`hamr8-genesis.clar`](deployed/hamr8/hamr8-genesis.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-items2`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-items2?chain=testnet) | Burn-only cosmetic items; also counts items owned on earlier items contracts (new, see below) | [`hamr8-items2.clar`](deployed/hamr8/hamr8-items2.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pass2`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-pass2?chain=testnet) | Season pass; also counts passes bought on earlier pass contracts (new, see below) | [`hamr8-pass2.clar`](deployed/hamr8/hamr8-pass2.clar) |
-| [`ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-withdraw-multi`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-withdraw-multi?chain=testnet) | STX / sBTC / USDCx / test-USDT withdrawal (new, see below) | [`hamr8-withdraw-multi.clar`](deployed/hamr8/hamr8-withdraw-multi.clar) |
-
-How the deployed source relates to this repository:
-
-- **15 contracts** (`hamr8-token` … `hamr8-burner`, everything except `hamr8-pool`) are the [`v5/`](v5/) source with only the
-  two documented changes: the contract-name prefix (`hamr7-` → `hamr8-`) and the snapshot constants marked `@SNAP`.
-  As with every testnet deployment, the `impl-trait` lines are omitted (see *Known limitations*).
-- **`hamr8-pool` is new** and has no `v5/` counterpart. It adds player-run mining pools: creating a pool burns 100 HAMR,
-  joining costs 1 + 0.1 × members HAMR (≤ 20; 50% burned, 50% pool treasury), the treasury can only buy burned items for
-  members and has no withdraw or transfer function, and the admin can only blank an abusive pool name. Season rankings
-  give titles only; no tokens are minted or paid out. It reads `hamr8-core` and `hamr8-node` but does not change either.
-
-- **Four contracts added on 2026-12-15** move the last features that still ran on older contracts onto the live set.
-  None of them changes a fee, a price or a rule, and none can move or take anyone's assets:
-  - **`hamr8-genesis`** replaces `hamr3-genesis3`, which only scanned the old `hamr2-core` and so could not rank miners
-    who started later. At deploy it copied every rank and claim from `hamr3-genesis3` (40 ranks, 18 claims, same rank
-    numbers, same title/skin on-off), then continues ranking new miners over `hamr5-core` blocks 2868–7711 and
-    `hamr8-core` blocks from 7712 on. Cap 1,000 (constant), free claim, no admin functions, touches no token or STX.
-  - **`hamr8-items2`** is `hamr8-items` (same prices, 100% burned) that also reads `hamr3-items`, `hamr5-items` and
-    `hamr8-items` live: covers owned there are owned here, bubbles last until the latest end, and rename cards left
-    there can be used here. A card is never counted twice: `rename-used-all` caps earlier-card uses at the number of
-    earlier cards bought.
-  - **`hamr8-pass2`** is `hamr8-pass` (same price, seasons, goals, 50/50 burn/fee) that also recognises a pass bought for
-    the same season on `hamr3-pass`, `hamr5-pass` or `hamr8-pass`, with the tiers already claimed there.
-  - **`hamr8-withdraw-multi`** is `hamr2-withdraw-multi` redeployed next to the live set (1% fee, same per-asset minimum
-    fees; HAMR is refused and keeps using `hamr8-withdraw`).
-
-### Burns
-
-There is **no burn address**. Every HAMR burn (fees, items, pools, and so on) calls `hamr8-token`'s `burn`, which uses
-Clarity's `ft-burn?`: the tokens are destroyed and total supply goes down; nothing is sent to any address.
-The running total is public on chain:
-
-- `hamr8-token.get-total-burned` — HAMR burned on this deployment (about 18,767 HAMR on 2026-12-15);
-- `hamr8-token.get-burned-by(principal)` — burned by one address;
-- `hamr8-token.get-supply-info` — supply summary, including burns carried over from earlier generations at the snapshot.
-
-Every burn transaction, newest first, with time (UTC), amount, triggering contract/function and a Hiro explorer link:
-**[HAMR burn record → hamr.pages.dev/site/burns/](https://hamr.pages.dev/site/burns/)** (read live from the Hiro testnet API; the listed burns are added up and compared with `get-total-burned`).
-
-[`hamr8-burner`](https://explorer.hiro.so/txid/ST1HJKE4K00FQ78WKA14SBMSV1XYKP88G39HSPJ2A.hamr8-burner?chain=testnet) is not a burn address. It is the fee-wallet
-registry and holds the **STX buyback-and-burn reserve**: STX itself can't be burned, so the burn share of STX payments is kept
-there and can only be spent on buying HAMR that is burned in the same transaction.
-
-## Rules that are fixed in code
-
-- **Supply:** 21,000,000 HAMR hard cap. New HAMR appears only as block rewards for valid proof-of-work (50 HAMR, halving every
-  210,000 blocks; difficulty retargets every 2,016 blocks against a 60-Stacks-block spacing, clamped to 4x per step).
-- **Referral:** 5% of a block reward goes to the miner's referrer from the miner's second block on. It is part of the reward, not extra issuance.
-- **Rewards from the game pool, never minted:** veins, check-ins, commission rewards and crit bonuses are paid from HAMR already held by the core.
-- **Randomness:** ore drops, affixes, raids and lucky-draw red packets use the hash of the Stacks block that *contains* the
-  transaction, revealed one block later, so the outcome can't be known or retried when the transaction is sent.
-
-## Permissions
-
-Every contract stores `OWNER` (the deployer) at deploy time. Owner functions require `tx-sender == OWNER` **and**
-`contract-caller == OWNER`, so a malicious contract can't borrow the owner's authority. Contracts are not upgradable.
-
-**The owner can:**
-- pause *new* actions (mining, raids, new orders, new purchases);
-- change prices and fees within hard-coded caps (trade fee ≤ 3%, withdrawal fee ≤ 10%, item prices ≤ 100 HAMR, Lv6 parameters may only go up);
-- change the fee-receiving wallet;
-- whitelist trading pairs / reward assets until `seal-assets` is called (one-way);
-- run the one-time snapshot migration (airdrop capped at the snapshot total, hammer import limited to snapshot IDs), then seal it (one-way);
-- spend the STX buyback reserve only on buying HAMR that is burned in the same transaction;
-- blank an abusive pool name.
-
-**The owner cannot:**
-- mint HAMR or ore outside the rules above, or exceed the 21M cap;
-- move, freeze, burn or re-level any player's HAMR, ore, hammers, stakes, carts or escrowed orders;
-- block withdrawals of user funds: cancelling orders and bids, claiming carts, removing liquidity, exiting a node stake,
-  refunds and claims all keep working while paused.
-
-## Where fees go
-
-| Action | Fee | Destination |
-|---|---|---|
-| New hammer, upgrades, forging, Lv6 fusion, skins, season pass | price | 50% burned, 50% fee wallet (STX upgrade path: 50% to the buyback-and-burn reserve) |
-| Repair, items, chat horn / pin | price | 100% burned |
-| Hammer resale (listing or bid) | 5% of price | 100% burned (STX listings: buyback-and-burn reserve) |
-| Raid fee, shield | price | ⅓ burned, ⅓ game pool, ⅓ fee wallet |
-| AMM swap | 1% of input | 0.5% node reward pool, 0.5% fee wallet |
-| Order book, ore market | 1% per side | 0.5% node reward pool, 0.5% fee wallet |
-| Withdrawal | 1% (min 0.1 HAMR) | fee wallet |
-| Joining a pool | 1 + 0.1 × members HAMR (≤ 20) | 50% burned, 50% pool treasury (spendable only on members' items, which are burned) |
-| Ore spent (forging, repair, fusion, commissions) | — | 100% burned |
-
-## Known limitations
-
-- **Not third-party audited.** Read `docs/SECURITY.md` for the internal findings and what is still open.
-- **Single-key owner on testnet.** Mainnet is planned with a multisig owner and time-locked changes to fee wallet and fee rates (design in `docs/SECURITY.md`).
-- **Token authorization is `tx-sender`-based** (standard SIP-010): any contract you sign a transaction for can move your HAMR or ore. Always sign with deny-mode post-conditions.
-- **Listed hammers can still be used for mining**, so durability may drop between viewing a listing and buying it.
-- **Block producers** could in theory influence on-chain randomness by withholding blocks.
-- Some paths are only tested in simulation: the 2,100-seat node displacement at full scale, the first halving and the supply cap end.
-- Testnet deployments omit the `impl-trait` lines (the canonical trait contracts are not on testnet); mainnet restores them.
-
-## Running the tests
-
-Requires Node.js 20+.
-
-```bash
-cd v5
-npm install
-npx vitest run                    # security suite
-npx vitest run -- --coverage      # with Clarity coverage (lcov.info)
-```
-
-The previous generation's tests run from the repository root with `npm install && npm test`.
-Tests use Clarinet's public default devnet accounts (`settings/Devnet.toml`); no real keys are involved.
+- [`deployed/hamr8/`](deployed/hamr8/) — exact source of the last testnet set (`hamr8-*`).
+- [`v5/`](v5/) — the testnet release candidate and its test suite.
+- `contracts/`, `tests/` — earlier testnet generations (v2/v3) with their tests.
+- `legacy/` — early prototypes.
+- [`docs/SECURITY.md`](docs/SECURITY.md) — the internal review of the testnet sets.
+- [`testnet-history/README.md`](testnet-history/README.md) — the previous README of this repository, unchanged.
 
 ## Reporting a security issue
 
